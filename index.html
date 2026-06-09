@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Retro Slug Boxing - 16-Bit Military Arcade</title>
+  <link rel="stylesheet" href="style.css?v=11">
+  <meta name="description" content="Game tinju 2D retro bergaya militer 16-bit arcade mirip Metal Slug. Mainkan sendiri melawan AI atau bertanding berdua bersama teman.">
+  <!-- Impor PeerJS CDN untuk fitur multiplayer WebRTC -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <div id="game-container">
+    <!-- Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD (Heads-Up Display) -->
+    <div id="hud" style="display: none;">
+      <!-- Player 1 (Cyan / Squad P1) Status -->
+      <div class="hud-player-info p1-hud">
+        <span id="p1-name-label" class="hud-label" style="color: var(--primary-cyan); font-weight: bold;">SQUAD 1 (Cyan)</span>
+        <div class="bar-container health-container">
+          <div id="hud-health-bar-p1" class="hud-bar health-bar p1-health"></div>
+        </div>
+        <div class="bar-container stamina-container">
+          <div id="hud-stamina-bar-p1" class="hud-bar stamina-bar p1-stamina"></div>
+        </div>
+      </div>
+
+      <!-- Match Info (Round & Timer) -->
+      <div class="hud-center-info">
+        <span id="round-val" class="hud-label" style="color: var(--accent-yellow); font-size: 1.1rem; letter-spacing: 3px; font-weight: 900;">ROUND 1</span>
+        <span id="timer-val" class="hud-value" style="font-size: 2.2rem; font-weight: 900;">60</span>
+      </div>
+
+      <!-- Player 2 / AI (Magenta / Squad P2) Status -->
+      <div class="hud-player-info p2-hud">
+        <span id="p2-name-label" class="hud-label" style="color: var(--primary-magenta); font-weight: bold;">ENEMY SQUAD (Magenta)</span>
+        <div class="bar-container health-container">
+          <div id="hud-health-bar-p2" class="hud-bar health-bar p2-health"></div>
+        </div>
+        <div class="bar-container stamina-container">
+          <div id="hud-stamina-bar-p2" class="hud-bar stamina-bar p2-stamina"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls Virtual Pad -->
+    <div id="touch-controls" style="display: none;">
+      <!-- Left Pad: Movement -->
+      <div class="touch-zone touch-left">
+        <button id="btn-touch-left" class="touch-btn">◀</button>
+        <button id="btn-touch-right" class="touch-btn">▶</button>
+      </div>
+      <!-- Right Pad: Combat Actions -->
+      <div class="touch-zone touch-right">
+        <button id="btn-touch-fire" class="touch-btn fire-btn" style="display: none;">🔥</button>
+        <button id="btn-touch-block" class="touch-btn touch-action block-btn">🛡️</button>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <button id="btn-touch-jab" class="touch-btn touch-action punch-btn">JAB</button>
+          <button id="btn-touch-hook" class="touch-btn touch-action punch-btn hook-btn">HOOK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Button (Top Right) -->
+    <div id="pause-trigger" style="display: none;" title="Pause Game">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="6" y="4" width="4" height="16"></rect>
+        <rect x="14" y="4" width="4" height="16"></rect>
+      </svg>
+    </div>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="ui-screen active">
+      <div class="glass-panel" style="max-width: 580px; border-color: var(--military-border); box-shadow: 0 10px 30px rgba(0,0,0,0.8);">
+        <h1 style="background: linear-gradient(135deg, #fff 0%, var(--accent-yellow) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 4px 0px #3d2616, 0 0 15px rgba(255,183,0,0.2);">Retro Slug Boxing</h1>
+        <div class="subtitle" style="color: var(--accent-orange); margin-bottom: 20px;">16-Bit Military Arcade</div>
+        
+        <!-- Offline Modes -->
+        <div style="display: flex; gap: 12px; margin-bottom: 12px;">
+          <button id="btn-start-pve" class="btn" style="margin-bottom: 0; padding: 10px 15px; font-size: 0.95rem;">Tanding vs Komputer (AI)</button>
+          <button id="btn-start-pvp" class="btn btn-secondary" style="margin-bottom: 0; padding: 10px 15px; font-size: 0.95rem;">Tanding Berdua (Lokal)</button>
+        </div>
+
+        <!-- Online Multiplayer Section -->
+        <div style="border: 2px dashed var(--military-border); padding: 15px; margin-bottom: 20px; border-radius: 4px; background: rgba(0,0,0,0.35); text-align: left;">
+          <div style="font-family: var(--font-sci-fi); font-size: 0.8rem; color: var(--accent-orange); margin-bottom: 10px; text-transform: uppercase; text-align: center; font-weight: bold; letter-spacing: 1px;">MODE MULTIPLAYER ONLINE</div>
+          
+          <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px;">
+            <button id="btn-create-room" class="btn" style="flex: 1.2; margin-bottom: 0; padding: 10px 12px; font-size: 0.85rem; border-color: var(--accent-orange); background: #3b2012;">Buat Room</button>
+            <div style="flex: 2; display: flex; gap: 4px;">
+              <input id="input-room-code" type="text" placeholder="KODE" maxlength="6" style="width: 100px; text-align: center; font-family: var(--font-sci-fi); font-size: 1.1rem; background: #070908; border: 2px solid var(--military-border); color: #fff; border-radius: 4px; outline: none;">
+              <button id="btn-join-room" class="btn btn-secondary" style="flex: 1; margin-bottom: 0; padding: 10px 12px; font-size: 0.85rem; border-color: var(--primary-cyan);">Gabung</button>
+            </div>
+          </div>
+          <div id="multiplayer-status" style="font-family: var(--font-sci-fi); font-size: 0.75rem; color: #b0c2b2; text-align: center; line-height: 1.4;">Status: Tidak Terhubung</div>
+        </div>
+
+        <!-- Controls Info -->
+        <div class="controls-info" style="text-align: left; border-top-color: rgba(255,255,255,0.06); padding-top: 15px;">
+          <div style="font-weight: bold; color: var(--accent-yellow); margin-bottom: 8px; font-family: var(--font-sci-fi); font-size: 0.8rem; text-transform: uppercase;">PANDUAN KONTROL KEYBOARD:</div>
+          <div style="display: flex; gap: 20px;">
+            <div style="flex: 1; border-right: 1px solid rgba(255,255,255,0.08); padding-right: 10px;">
+              <span style="color: var(--primary-cyan); font-weight: bold; font-family: var(--font-sci-fi); font-size: 0.8rem;">MARCO P1 (Cyan)</span>
+              <p style="margin: 4px 0; font-size: 0.85rem;">Gerak: <span class="key-badge">A</span> <span class="key-badge">D</span></p>
+              <p style="margin: 4px 0; font-size: 0.85rem;">Jab: <span class="key-badge">W</span> / Tangkis: <span class="key-badge">S</span></p>
+              <p style="margin: 4px 0; font-size: 0.85rem;">Hook (KO Mash): <span class="key-badge">Spasi</span></p>
+            </div>
+            <div style="flex: 1;">
+              <span style="color: var(--primary-magenta); font-weight: bold; font-family: var(--font-sci-fi); font-size: 0.8rem;">REBEL P2 (Magenta)</span>
+              <p style="margin: 4px 0; font-size: 0.85rem;">Gerak: <span class="key-badge">←</span> <span class="key-badge">→</span></p>
+              <p style="margin: 4px 0; font-size: 0.85rem;">Jab: <span class="key-badge">↑</span> / Tangkis: <span class="key-badge">↓</span></p>
+              <p style="margin: 4px 0; font-size: 0.85rem;">Hook (KO Mash): <span class="key-badge">Enter</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE SCREEN -->
+    <div id="pause-screen" class="ui-screen">
+      <div class="glass-panel" style="border-color: var(--military-border);">
+        <h1>Diberhentikan</h1>
+        <div class="subtitle" style="color: var(--accent-yellow);">Game Paused</div>
+        
+        <button id="btn-resume" class="btn" style="border-color: var(--accent-orange); background: #3b2012;">Lanjutkan</button>
+        <button id="btn-quit" class="btn btn-secondary">Menu Utama</button>
+      </div>
+    </div>
+
+    <!-- GAME OVER SCREEN -->
+    <div id="game-over-screen" class="ui-screen">
+      <div class="glass-panel" style="border-color: rgba(255, 0, 0, 0.25);">
+        <h1 id="game-over-title" style="background: linear-gradient(135deg, #fff 0%, #ff0000 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 4px 0px #500000; font-size: 2.8rem;">KNOCKOUT!</h1>
+        <div id="game-over-subtitle" class="subtitle" style="color: #fff; margin-bottom: 20px; font-size: 1.2rem;">P1 MEMENANGKAN MISI</div>
+
+        <div style="margin: 25px 0; background: rgba(0,0,0,0.45); padding: 15px; border-radius: 8px; border: 2px solid var(--military-border);">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+            <span style="color: #a0aec0;">Ronde Pertandingan:</span>
+            <span id="final-rounds" style="font-family: var(--font-sci-fi); color: var(--accent-yellow); font-size: 1.2rem; font-weight: bold;">Ronde 1</span>
+          </div>
+        </div>
+        
+        <button id="btn-restart" class="btn" style="border-color: var(--accent-orange); background: #3b2012;">Tanding Ulang</button>
+        <button id="btn-main-menu" class="btn btn-secondary">Menu Utama</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js?v=11"></script>
+</body>
+</html>

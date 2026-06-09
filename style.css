@@ -1,0 +1,401 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&display=swap');
+
+:root {
+  --bg-color: #0d0d12;
+  --primary-cyan: #00f0ff;
+  --primary-magenta: #ff007f;
+  --accent-yellow: #ffb700;
+  --accent-orange: #ff5500;
+  --accent-green: #39ff14;
+  --military-green: #253327;
+  --military-border: #425b45;
+  --glass-bg: rgba(18, 22, 19, 0.92);
+  --glass-border: rgba(255, 140, 0, 0.22);
+  --font-sci-fi: 'Orbitron', sans-serif;
+  --font-body: 'Rajdhani', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-color);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 18px;
+}
+
+#game-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: transparent;
+}
+
+/* Glassmorphism UI Screens (Retro Military Camo Theme) */
+.ui-screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle, rgba(16, 20, 17, 0.6) 0%, rgba(10, 12, 10, 0.98) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 10;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.ui-screen.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.glass-panel {
+  background: var(--glass-bg);
+  border: 4px solid var(--military-border);
+  box-shadow: 0 0 0 2px #121813, 0 10px 30px rgba(0,0,0,0.8);
+  border-radius: 4px; /* Chunky square edges like military boxes */
+  padding: 40px;
+  max-width: 580px;
+  width: 90%;
+  text-align: center;
+  transform: translateY(20px);
+  transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.ui-screen.active .glass-panel {
+  transform: translateY(0);
+}
+
+h1 {
+  font-family: var(--font-sci-fi);
+  font-size: 3rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  color: #fff;
+  margin-bottom: 5px;
+  display: inline-block;
+}
+
+.subtitle {
+  font-family: var(--font-sci-fi);
+  font-size: 0.95rem;
+  color: var(--accent-orange);
+  text-transform: uppercase;
+  letter-spacing: 5px;
+  margin-bottom: 30px;
+}
+
+/* Retro Arcade Buttons */
+.btn {
+  font-family: var(--font-sci-fi);
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: #fff;
+  background: var(--military-green);
+  border: 3px solid var(--military-border);
+  border-radius: 4px;
+  padding: 14px 28px;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.2s ease;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,0.1), 0 4px 0 #121713;
+  width: 100%;
+  margin-bottom: 15px;
+}
+
+.btn:hover {
+  background: #2e3f31;
+  border-color: var(--accent-orange);
+  color: var(--accent-yellow);
+}
+
+.btn:active {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+
+.btn-secondary {
+  background: #3c2317;
+  border-color: #5a3522;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,0.1), 0 4px 0 #1d100b;
+}
+
+.btn-secondary:hover {
+  background: #4e2f20;
+  border-color: var(--primary-cyan);
+  color: var(--primary-cyan);
+}
+
+/* Controls list and stats */
+.controls-info {
+  margin-top: 25px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #b0c2b2;
+  border-top: 2px solid var(--military-border);
+  padding-top: 20px;
+}
+
+.key-badge {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 3px;
+  padding: 2px 8px;
+  font-family: var(--font-sci-fi);
+  font-size: 0.8rem;
+  color: #fff;
+  margin: 0 2px;
+  display: inline-block;
+  min-width: 26px;
+  text-align: center;
+  box-shadow: 0 2px 0 rgba(0,0,0,0.4);
+}
+
+/* HUD (Heads-Up Display) Overlay */
+#hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 25px 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+  z-index: 5;
+  font-family: var(--font-sci-fi);
+}
+
+.hud-player-info {
+  display: flex;
+  flex-direction: column;
+  max-width: 200px;
+  background: rgba(18, 22, 19, 0.85);
+  border: 2px solid var(--military-border);
+  padding: 10px 15px;
+  border-radius: 4px;
+}
+
+.p1-hud {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.p2-hud {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.hud-center-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: rgba(18, 22, 19, 0.85);
+  border: 2px solid var(--military-border);
+  padding: 8px 25px;
+  border-radius: 4px;
+}
+
+.hud-label {
+  font-size: 0.8rem;
+  color: #b2c2b4;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.hud-value {
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: #fff;
+}
+
+/* Vintage Arcade Health & Stamina Bars */
+.bar-container {
+  width: 170px;
+  background: #090b0a;
+  border: 2px solid #202722;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.health-container {
+  height: 18px;
+}
+
+.stamina-container {
+  height: 10px;
+}
+
+.hud-bar {
+  width: 100%;
+  height: 100%;
+  transition: width 0.15s ease-out;
+}
+
+.p1-health {
+  background: linear-gradient(90deg, #ff3300, #ffb700, #00f0ff);
+}
+
+.p2-health {
+  background: linear-gradient(90deg, #ff3300, #ffb700, #ff007f);
+}
+
+.p1-stamina, .p2-stamina {
+  background: linear-gradient(90deg, #ff5500, var(--accent-yellow));
+}
+
+/* Custom Pause overlay button (top right) */
+#pause-trigger {
+  position: absolute;
+  top: 25px;
+  right: 25px;
+  background: var(--glass-bg);
+  border: 2px solid var(--military-border);
+  color: #fff;
+  border-radius: 4px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  z-index: 6;
+  transition: all 0.2s ease;
+  pointer-events: auto;
+  box-shadow: 0 3px 0 #121713;
+}
+
+#pause-trigger:hover {
+  border-color: var(--accent-orange);
+  color: var(--accent-orange);
+}
+
+/* Mobile Virtual Touch Controls */
+#touch-controls {
+  position: absolute;
+  bottom: 30px;
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 40px;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.touch-zone {
+  display: flex;
+  gap: 15px;
+  pointer-events: auto;
+  align-items: flex-end;
+}
+
+.touch-btn {
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  background: rgba(30, 45, 33, 0.75);
+  border: 3px solid var(--military-border);
+  color: #fff;
+  font-family: var(--font-sci-fi);
+  font-size: 1.5rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.5), inset 0 2px 0 rgba(255,255,255,0.1);
+  transition: transform 0.1s ease, background-color 0.1s ease;
+}
+
+.touch-btn:active {
+  transform: scale(0.9) translateY(2px);
+  background: rgba(46, 63, 49, 0.9);
+}
+
+.touch-action {
+  background: rgba(60, 35, 23, 0.75);
+  border-color: #5a3522;
+}
+
+.touch-action:active {
+  background: rgba(78, 47, 32, 0.9);
+}
+
+.punch-btn {
+  width: 70px;
+  height: 44px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+.hook-btn {
+  border-color: var(--accent-orange);
+  color: var(--accent-yellow);
+}
+
+.block-btn {
+  font-size: 1.4rem;
+  width: 55px;
+  height: 55px;
+}
+
+.fire-btn {
+  background: rgba(255, 69, 0, 0.75);
+  border-color: #ff8c00;
+  font-size: 1.6rem;
+  width: 65px;
+  height: 65px;
+  box-shadow: 0 4px 10px rgba(255, 69, 0, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.2);
+}
+
+.fire-btn:active {
+  background: rgba(255, 69, 0, 0.95);
+  border-color: #ffd700;
+}
+
+/* Responsive Scaling */
+@media (max-width: 650px) {
+  h1 {
+    font-size: 2rem;
+  }
+  .hud-value {
+    font-size: 1.3rem;
+  }
+  .bar-container {
+    width: 100px;
+  }
+  .glass-panel {
+    padding: 24px;
+  }
+}
